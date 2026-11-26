@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "shogiops": "^0.21.0"
+  }
+}

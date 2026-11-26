@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>かなごら将棋</title>
+<style>
+:root{color-scheme:dark;--bg:#101917;--panel:#182622;--edge:#3a4c41;--ink:#f7eed9;--muted:#b6c3b7;--gold:#ecc276;--paper:#d6a96c;--wood:#5e3d23;font:16px system-ui,"Meiryo",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 42% 0%,#263d33,transparent 62%),var(--bg);color:var(--ink)}main{max-width:1140px;margin:auto;padding:32px 30px 24px}
+header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}h1{font:700 clamp(34px,6vw,60px)/1.05 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.07em;margin:0}.brand{display:block;color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.21em;margin-bottom:10px}
+button,select{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:7px;background:#22332b;padding:8px 13px}button{cursor:pointer}button:hover:not(:disabled){background:#384d40}button:disabled{opacity:.52;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #68d2af;outline-offset:2px}button.active,nav button[aria-pressed=true],.accent{background:var(--gold);color:#272013;border-color:var(--gold);font-weight:700}nav button[aria-pressed=true]:hover,.accent:hover:not(:disabled){background:#f7d598}
+nav{display:flex;gap:6px}.layout{display:grid;grid-template-columns:minmax(300px,620px) minmax(225px,1fr);gap:24px;align-items:start}
+.stage{background:#14211c;border:1px solid var(--edge);border-radius:15px;padding:16px 20px 18px;box-shadow:0 14px 46px #0006}.hand{margin-right:19px;display:flex;min-height:42px;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88rem}.hand strong{color:var(--gold)}.hand button{padding:3px 8px;color:var(--ink)}.hand button.active{color:#271d13}.empty{color:var(--muted);font-size:.8rem}
+.board-grid{display:grid;grid-template-columns:1fr 20px;grid-template-rows:20px auto}.files{display:grid;grid-template-columns:repeat(9,1fr);text-align:center;color:var(--muted);font-size:.78rem}.ranks{display:grid;grid-template-rows:repeat(9,1fr);align-items:center;text-align:right;color:var(--muted);font-size:.77rem}.ranks{grid-column:2;grid-row:2}
+.board{grid-row:2;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));aspect-ratio:1.08;border:4px ridge #b98248;background:#d9aa6c;container-type:inline-size}
+.square{position:relative;border:0;border-bottom:1px solid #67451dbb;border-right:1px solid #67451dbb;border-radius:0;padding:0;background:transparent;display:grid;place-items:center;min-width:0;min-height:0}
+.square:nth-child(9n){border-right:0}.square:nth-last-child(-n+9){border-bottom:0}
+.square:hover:not(:disabled){background:#fff4}.square.last{background:#ffe78388}.square.selected{background:#619e81aa}.square.check{background:#ba433b9c}
+.square.legal::after{content:'';position:absolute;inset:15%;border:2px solid #135d4c;border-radius:20%;z-index:2;pointer-events:none}
+.square.legal:empty::after{inset:39%;background:#185b49;border-radius:50%;border:0}
+.piece{position:relative;display:grid;place-items:center;width:84%;height:92%;isolation:isolate;color:#20140d;pointer-events:none}
+.piece.opponent{transform:rotate(180deg)}.piece.promoted{color:#921f1b}
+
+aside{display:grid;gap:14px}.card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:17px}h2{font-size:1.3rem;margin:0 0 8px}h3{font-size:.94rem;margin:0 0 9px}.status{color:var(--gold);margin:0;line-height:1.55;min-height:2em}.settings{display:grid;gap:10px}.field{display:flex;align-items:center;justify-content:space-between;gap:8px}.buttons{display:flex;gap:7px;flex-wrap:wrap}.buttons button{flex:0 1 auto}.muted{font-size:.8rem;color:var(--muted)}.moves{margin:0;padding-left:30px;max-height:180px;min-height:40px;overflow:auto}.moves li{padding:3px 0}.moves:empty::after{content:'指し手がここに表示されます';color:var(--muted);font-size:.84rem}footer{color:var(--muted);margin-top:18px;font-size:.78rem}a{color:var(--gold)}dialog{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:12px;padding:22px}dialog::backdrop{background:#0009}
+@media(max-width:740px){main{padding:21px 12px}.layout{grid-template-columns:1fr;gap:12px}.stage{padding:10px}.board-grid{grid-template-columns:1fr 16px}header{margin-bottom:16px}.card{padding:13px}.hand{min-height:35px}}
+
+
+.header-back{align-self:center}.header-back[hidden]{display:none}.catalog-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 14px}.catalog-top h2{margin:0}.catalog{max-width:860px;margin:auto}.filters{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.filters button[aria-pressed=true]{background:var(--gold);color:#272013;font-weight:700}.problem-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.problem-list button{display:flex;flex-wrap:wrap;align-items:center;text-align:left;justify-content:space-between;gap:4px;min-height:48px}.problem-list small{font-size:.72rem;color:var(--muted)}.problem-list .solved{border-color:#75ad91}.problem-list .solved small{color:#a1d8b8}.stage-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.stage-actions button{min-height:42px}.stage-status{margin:6px 0 0;min-height:1.5em;color:var(--gold);font-size:.94rem}.stage-status:empty{display:none}.play-head{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}.play-head h2{margin:0}.replay{display:flex;gap:7px;flex-wrap:wrap}.replay button{min-height:40px}.card summary{cursor:pointer}.card details[open] summary,.card>summary{margin-bottom:10px}.stage{position:relative}.promotion{position:absolute;left:7px;right:7px;bottom:5px;z-index:3;background:#172b24;border:1px solid var(--gold);border-radius:8px;display:flex;gap:6px;align-items:center;justify-content:center;padding:7px;box-shadow:0 4px 16px #0008;font-size:.84rem}.promotion button{min-height:42px;padding:6px 8px}.stage button,.replay button,.home-tile{touch-action:manipulation}.stage button:focus:not(:focus-visible){outline:none}.puzzle-progress{color:var(--muted);font-size:.88rem}.choices{display:flex;flex-wrap:wrap;gap:6px}.choices button{min-height:44px}.hint-detail{color:var(--muted);margin:8px 0 0}.mate-text{font-size:.88rem;color:var(--muted);margin:7px 0 0}
+@media(max-width:740px){
+ main{padding:10px 7px 18px}header{margin:0 3px 12px;align-items:center;gap:8px}header h1{font-size:24px}body[data-screen=home] header h1{font-size:clamp(28px,10vw,44px)}header .brand{margin:0 0 3px;font-size:.55rem}.header-back{font-size:.82rem;padding:5px 8px;min-height:40px}.layout{gap:9px}.stage{padding:5px 5px 7px;border-radius:10px}.hand{margin-right:13px;font-size:.81rem;min-height:33px;gap:4px}.hand button{min-width:44px;min-height:32px;padding:3px 5px}.board-grid{grid-template-columns:minmax(0,1fr) 13px;grid-template-rows:15px auto}.ranks,.files{font-size:.67rem}.board{aspect-ratio:1.11}.play-head{margin-bottom:3px}.play-head h2{font-size:1rem}.stage-status{font-size:.82rem;margin:4px 2px}.stage-actions{margin:4px 0 0}.stage-actions button{min-height:39px;padding:5px 9px;font-size:.84rem}.problem-list{grid-template-columns:repeat(3,1fr)}.catalog{padding:3px}.catalog .filters button{padding:7px 9px;min-height:42px}aside{gap:8px}footer{margin-top:12px}
+}
+
+.catalog-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:.86rem}.catalog-controls label{display:inline-flex;align-items:center;gap:5px}.pages{display:flex;align-items:center;gap:6px}.pages button{min-width:41px;min-height:41px;font-weight:700;font-size:1.1rem;padding:2px 8px}.kana-hint{display:flex;gap:9px;align-items:center;margin:9px 0 4px}.kana-bubble{flex:1;position:relative;border:1px solid #5b86a2;border-radius:13px;background:#223946;padding:8px 11px}.kana-bubble strong{color:#b1def4;font-size:.76rem}.kana-bubble p{margin:3px 0 0;line-height:1.55;font-size:.92rem}.kana-avatar{display:block;flex:0 0 auto;width:clamp(75px,17vw,106px);aspect-ratio:1;object-fit:contain;align-self:end;border-radius:11px;background:radial-gradient(ellipse at 50% 70%,#3d686f,#253e48 72%);border:1px solid #446375}
+@media(max-width:460px){.catalog-controls select{font-size:.82rem;padding:6px}.catalog-controls label{gap:3px}.kana-bubble p{font-size:.85rem}}
+
+.lesson-search{display:grid;gap:5px;margin-top:12px;max-width:440px;color:var(--muted);font-size:.88rem}
+.lesson-search input{font:inherit;color:var(--ink);background:#14211c;border:1px solid var(--edge);border-radius:8px;padding:10px 12px;min-height:44px}
+.lesson-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lesson-list button{display:grid;text-align:left;align-content:center;gap:4px;min-height:62px;overflow-wrap:anywhere}.lesson-list small{color:var(--muted);font-size:.74rem}.lesson-list button.learned{border-color:#75ad91}.lesson-list button.learned small{color:#a1d8b8}
+.lesson-controls{align-items:center;margin:8px 0 0}.lesson-controls output{color:var(--gold);font-size:.84rem;min-width:5em;text-align:center;font-variant-numeric:tabular-nums}.lesson-controls button{min-width:44px}
+.lesson-heading{margin:0 0 8px;display:grid;gap:5px}.lesson-heading span{color:var(--gold);font-size:.82rem}.lesson-heading p{margin:0;font-size:.92rem;line-height:1.5}.study-moves{display:grid;gap:4px;max-height:240px;overflow-y:auto}.study-moves button{text-align:left;min-height:36px}.study-moves button[aria-current=true]{color:var(--gold);border-color:var(--gold)}
+@media(max-width:620px){.lesson-list{grid-template-columns:repeat(2,minmax(0,1fr))}.lesson-list button{font-size:.88rem;min-height:54px}.lesson-controls{gap:5px}.lesson-controls output{font-size:.76rem}}
+
+.lesson-groups{display:grid;gap:16px}.lesson-group h3{color:var(--gold);margin:0 0 6px;font-size:.95rem}.related-lessons{margin:14px 0}.related-lessons h3{margin:0 0 6px}.related-list{display:flex;flex-wrap:wrap;gap:5px}.related-list button{font-size:.83rem;min-height:39px;padding:6px 9px}
+
+.lesson-route-panel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 9px}.lesson-route-panel label{display:flex;gap:6px;align-items:center;font-size:.84rem;color:var(--muted)}.lesson-route-panel select,.lesson-route-panel button{min-height:42px}.lesson-route-panel select{max-width:72vw}.lesson-notes{margin:10px 0;padding:9px 10px;border-left:2px solid #aaba91;background:#203128;border-radius:4px}.lesson-notes h3{margin:0 0 3px;color:var(--gold);font-size:.86rem}.lesson-notes p{margin:0;line-height:1.55;font-size:.87rem}.lesson-notes h3:not(:first-child){margin-top:9px}.lesson-sources{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lesson-deep{color:var(--gold);font-size:.72rem;font-weight:700}
+
+body[data-screen=home]{background:#1a1121;color:#fff3df}
+body[data-screen=home] main{max-width:1780px;padding:clamp(8px,1.4vw,24px)}
+body[data-screen=home] header{display:none}
+body[data-screen=home] footer{margin:11px auto 0;padding:0 6px;color:#d2bfcb}
+.home{position:relative;margin:auto;overflow:hidden;border:1px solid #bd946177;border-radius:18px;isolation:isolate;background:#261c31;box-shadow:0 14px 45px #07030da3}
+.title-backdrop{background-image:url("data:image/png;base64,__TITLE_IMAGE__");background-repeat:no-repeat}
+.title-heading{color:#ffdf98;text-shadow:0 3px 7px #251518;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+.title-menu{display:grid;gap:8px}
+.title-tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 13px;text-align:left;color:#fff4de;background:linear-gradient(107deg,#403049,#281d34 75%);border:1px solid #c79758;border-radius:9px;box-shadow:inset 0 0 0 1px #120c1833,0 3px 8px #10091770;touch-action:manipulation}
+.title-tile:first-child{background:linear-gradient(107deg,#862e30,#61262e 75%);border-color:#f0bc69}
+.title-tile:hover:not(:disabled),.title-tile:focus-visible{background:linear-gradient(107deg,#6a4354,#433047);border-color:#ffdb93;color:#fff9ec}
+.title-tile:first-child:hover:not(:disabled),.title-tile:first-child:focus-visible{background:linear-gradient(107deg,#a03d39,#772d33)}
+.title-piece{display:grid;place-items:center;width:1.85em;height:2.08em;clip-path:polygon(50% 0,89% 14%,100% 100%,0 100%,11% 14%);padding-top:2px;background:linear-gradient(140deg,#fff1b5,#d6a15b);color:#472918;font:800 clamp(15px,1.56vw,24px)/1 serif}
+.title-text{display:grid;gap:1px}
+.title-text strong{font:700 clamp(17px,1.68vw,29px)/1.15 "Yu Mincho","Hiragino Mincho ProN",serif}
+.title-text small{display:block;color:#edddcc;font-size:clamp(10px,.93vw,14px);line-height:1.15}
+.title-arrow{font-size:1.3rem;color:#f1c77e}
+@media(min-width:820px){
+ .home{aspect-ratio:1672/941}
+ .title-backdrop{position:absolute;inset:0;background-size:100% 100%;z-index:-1}
+ .title-heading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .title-menu{position:absolute;inset:44.1% 3.45% 13.75% 63%;grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(4px,.6vw,11px);padding:clamp(6px,.85vw,15px);border:1px solid #aa7956;border-radius:14px;background:linear-gradient(138deg,#3b2b40,#22192c 76%);box-shadow:0 0 28px #2e2037b8}
+ .title-tile{min-height:0}
+}
+@media(max-width:819px){
+ body[data-screen=home] main{max-width:620px;padding:8px}
+ .home{margin-top:0;border-radius:12px}
+ .title-backdrop{height:clamp(175px,56vw,300px);background-size:207% auto;background-position:left 26%}
+ .title-heading{position:relative;margin:-32px 0 0;padding:8px 10px 4px;background:linear-gradient(0deg,#261c31 52%,#261c3100);text-align:center;font-size:clamp(30px,8vw,45px);letter-spacing:.05em}
+ .title-menu{padding:8px 11px 13px;gap:7px}
+ .title-tile{min-height:50px;padding:5px 10px}
+ .title-text strong{font-size:20px}
+ .title-text small{font-size:11px}
+ .title-piece{font-size:18px}
+}
+
+.gallery-section{margin-top:16px}.gallery-section h3{margin:0;color:var(--gold)}.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:7px}.gallery-card{display:grid;gap:8px;text-align:left;align-content:start;padding:9px;min-width:0}.gallery-card strong{font-size:.94rem}.gallery-card small{color:var(--muted);font-size:.8rem}.gallery-card img,.reward-locked{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#18231e}.reward-locked{display:grid;place-items:center;font:700 2rem serif;color:var(--gold)}.gallery-card:disabled{opacity:1;cursor:default}.gallery-card:disabled strong{color:var(--muted)}
+#reward-dialog{width:min(540px,95vw);max-height:94dvh;overflow:auto;padding:13px}#reward-image{display:block;width:min(100%,62dvh);aspect-ratio:1;object-fit:contain;margin:8px auto;border-radius:8px}.reward-heading{display:flex;justify-content:space-between;align-items:start;gap:8px}.reward-heading span{font-size:.82rem;color:var(--gold)}.reward-heading h2{margin:2px 0 0}.reward-download{display:inline-flex;align-items:center;min-height:42px;padding:7px 12px;border:1px solid var(--edge);border-radius:7px;text-decoration:none}
+@media(max-width:600px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gallery-card{padding:6px}.gallery-card strong{font-size:.84rem}}
+
+.game-review-controls{display:grid;gap:6px;margin-top:7px}.game-review-controls .buttons{align-items:center}.game-review-controls button{min-height:42px;padding:6px 9px}.game-review-controls output{min-width:4.7em;text-align:center;color:var(--gold);font-size:.82rem;font-variant-numeric:tabular-nums}.review-jump{margin-left:5px;max-width:calc(100% - 42px);min-height:42px}
+
+.practice-launch{align-items:center}.practice-launch label{font-size:.8rem;color:var(--muted)}.practice-launch select{min-height:42px;padding:5px 8px}.practice-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 9px}.practice-heading p{margin:0;font-size:.85rem;color:var(--muted)}.practice-heading button{min-height:40px;padding:5px 9px;font-size:.85rem}
+
+.review-evaluation{border:1px solid var(--edge);background:#172720;border-radius:8px;margin:7px 0 4px;padding:7px 9px}.evaluation-heading,.evaluation-scale{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:.82rem}.evaluation-heading strong,.evaluation-heading span{color:var(--gold)}.evaluation-scale{margin:4px 0;color:var(--muted)}.evaluation-gauge{height:12px;flex:1;position:relative;overflow:hidden;border:1px solid #ceb790;border-radius:8px;background:#476681}.evaluation-gauge span{display:block;width:var(--sente-share,50%);height:100%;background:#e9c074;transition:width .18s ease}.evaluation-gauge::after{position:absolute;content:'';top:0;bottom:0;left:50%;width:1px;background:#fff7db;opacity:.7}.evaluation-gauge[data-ready=false]{opacity:.42}.review-evaluation p{font-size:.7rem;color:var(--muted);margin:3px 0 0}
+@media(prefers-reduced-motion:reduce){.evaluation-gauge span{transition:none}}
+
+@font-face{font-family:Koma Mincho;src:url("data:font/woff;base64,__KOMA_FONT__") format("woff");font-style:normal;font-weight:700;font-display:swap}
+.stage{background:linear-gradient(155deg,#283b30,#14221d 68%);border-color:#4f5e48}
+.board{background:linear-gradient(0deg,#ffdda633,#c8893c16),url("data:image/webp;base64,__WOOD_IMAGE__") center/100% 100%;border-color:#b17d47;box-shadow:0 4px 0 #6c472d,0 7px 0 #492e20,0 10px 18px #0007;margin:0 0 7px}
+.square{border-color:#513517d9}.square:nth-child(21)::before,.square:nth-child(24)::before,.square:nth-child(48)::before,.square:nth-child(51)::before{content:'';position:absolute;width:5px;height:5px;border-radius:50%;right:-3px;bottom:-3px;background:#4b2e18;z-index:1;pointer-events:none}
+.square.last{background:#ffe48c8f;box-shadow:inset 0 0 0 2px #72491685}.square.selected{background:#78bfaaad;box-shadow:inset 0 0 0 2px #145948}.square.check{background:#e57866b5;box-shadow:inset 0 0 0 2px #942821}.square.legal::after{inset:9%;border-radius:5px;border-color:#135347}.square.legal:empty::after{inset:39%;border-radius:50%;background:#174f42;box-shadow:0 0 0 2px #e5f6e678}
+.piece{--shape:polygon(50% 0,86% 13%,100% 100%,0 100%,14% 13%);width:84%;height:91%;align-self:end;margin-bottom:3%;filter:drop-shadow(1px 2px 1px #48240fa6);font-family:"Koma Mincho","Yu Mincho",serif;font-weight:700}
+.piece.opponent{align-self:start;margin-bottom:0;margin-top:3%}
+.piece::before,.piece::after{content:'';position:absolute;clip-path:var(--shape);inset:0;z-index:-2;background:linear-gradient(140deg,#fff0be 4%,#cf9352 53%,#774720 92%)}
+.piece::after{inset:1px 1px 3px;z-index:-1;background:linear-gradient(118deg,#fff5cb30,#ffda860f 53%,#8b511b30),repeating-linear-gradient(93deg,#a8501e07 0 1px,#fff2a40d 1px 3px,transparent 4px 7px),linear-gradient(148deg,#ffedb9,#dfad69)}
+.piece.major{width:89%;height:94%}.piece.pawn-size{width:76%;height:84%}.piece-mark,.piece-inscription{z-index:0;text-shadow:.3px .3px #57230c40}.piece-mark{display:block;font-size:clamp(13px,5.65cqw,26px);padding-top:10%;line-height:1}.piece-inscription{display:none}
+.hand-symbol{display:inline-grid;place-items:center;width:1.45em;height:1.5em;padding-top:.13em;clip-path:polygon(50% 0,89% 13%,100% 100%,0 100%,11% 13%);background:linear-gradient(145deg,#ffeab3,#d6a260);color:#342013;font-family:"Koma Mincho","Yu Mincho",serif;font-weight:700}
+@media(min-width:741px) and (hover:hover) and (pointer:fine){.piece-mark{display:none}.piece-inscription{display:block;writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;font-size:clamp(12px,3.65cqw,24px);line-height:1;letter-spacing:.01em;padding-top:9%}.piece.major .piece-inscription{font-size:clamp(13px,3.9cqw,26px)}.piece.pawn-size .piece-inscription{font-size:clamp(11px,3.38cqw,21px)}}
+@media(max-width:740px){.board{border-width:2px;margin-bottom:4px;box-shadow:0 3px 0 #755035,0 5px 8px #0005}.piece{filter:drop-shadow(1px 1px .5px #48240fa6)}.piece::after{inset:1px 1px 2px}.square:nth-child(21)::before,.square:nth-child(24)::before,.square:nth-child(48)::before,.square:nth-child(51)::before{width:4px;height:4px;right:-2px;bottom:-2px}.piece-mark{font-size:clamp(14px,5.9cqw,28px)}}
+
+.review-quiz-panel{border:1px solid var(--edge);background:#172720;border-radius:8px;margin:7px 0;padding:8px 9px}.review-quiz-header{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.review-quiz-header strong{font-size:.9rem;color:var(--gold)}.review-quiz-panel button{min-height:38px;font-size:.82rem;padding:5px 8px}.review-quiz-panel p{margin:5px 0;line-height:1.4}.review-quiz-panel p:empty{display:none}.review-quiz-panel .buttons{align-items:center;margin-top:5px}.review-quiz-panel output{font-size:.8rem;color:var(--gold)}.review-quiz-panel button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.archive-list{list-style:none;padding:0;display:grid;gap:8px}.archive-list li{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:6px}.archive-open{text-align:left;display:grid;gap:3px}.archive-open small{color:var(--muted);font-size:.78rem}.archive-list button[aria-pressed=true],#archive-favorites[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.match-brief,.desktop-slot{display:none}
+.inline-slot{display:contents}
+@media(min-width:1100px) and (hover:hover) and (pointer:fine){
+  body[data-screen=play]:has(#play[data-mode=game]){
+    background:radial-gradient(ellipse at 50% 2%,#74452c77,transparent 65%),linear-gradient(155deg,#30202b,#17121d 72%);
+  }
+  body[data-screen=play]:has(#play[data-mode=game]) main{max-width:1590px;padding:22px 36px}
+  body[data-screen=play]:has(#play[data-mode=game]) header{margin-bottom:20px}
+  #play[data-mode=game]{--panel:#2a2028;--edge:#674c43;--muted:#d6c4b5;--gold:#f3cf88}
+  #play[data-mode=game] .layout{
+    grid-template-columns:minmax(170px,1fr) minmax(0,min(clamp(490px,calc(103vh - 225px),740px),calc(100% - 450px))) minmax(230px,1.26fr);
+    align-items:start;gap:clamp(13px,1.7vw,27px);max-width:1420px;margin:0 auto;
+  }
+  #play[data-mode=game] .play-head{max-width:1420px;margin:0 auto 12px}
+  #play[data-mode=game] .play-head h2{color:var(--gold);font:700 1.57rem "Yu Mincho","Hiragino Mincho ProN",serif}
+  #play[data-mode=game] .match-brief{display:grid;align-content:start;gap:12px}
+  #play[data-mode=game] .desktop-slot{display:contents}
+  #play[data-mode=game] #stage-status-desktop .stage-status{
+    margin:0;padding:13px 14px;background:#36252b;border:1px solid #a57550;border-radius:9px;line-height:1.5;font-weight:700
+  }
+  #play[data-mode=game] .stage{
+    padding:11px 17px 15px;border-color:#8f6149;background:linear-gradient(140deg,#523730,#2b2028 70%);
+    box-shadow:0 16px 44px #100a119e,inset 0 0 0 1px #e2ad5024;
+  }
+  #play[data-mode=game] .board{border:5px ridge #c89858;box-shadow:0 6px 0 #784b2c,0 10px 0 #4a2c22,0 12px 18px #120910a3;margin-bottom:13px}
+  #play[data-mode=game] .hand{
+    border:1px solid #8a654d;border-radius:7px;padding:3px 10px;background:linear-gradient(110deg,#473126,#332323);
+  }
+  #play[data-mode=game] #top-hand{margin-bottom:5px}
+  #play[data-mode=game] #bottom-hand{margin-bottom:9px}
+  #play[data-mode=game] button:not(.square,.accent,.active){background:#3d2a30}
+  #play[data-mode=game] button:not(.square,.accent,.active):hover:not(:disabled){background:#634039}
+  #play[data-mode=game] .moves{max-height:clamp(230px,46vh,510px);min-height:150px;padding-right:6px;scrollbar-color:#a77a57 #37272d}
+  #play[data-mode=game] #record summary{color:var(--gold);font-weight:700}
+  #play[data-mode=game] .moves li{border-bottom:1px solid #e9c09220}
+  #play[data-mode=game] .moves li:last-child{color:var(--gold)}
+  #play[data-mode=game] .review-evaluation{margin:0;padding:11px;background:#35252b}
+  #play[data-mode=game] .evaluation-heading{flex-wrap:wrap}
+  #play[data-mode=game] .evaluation-scale{margin:10px 0 7px}
+  #play[data-mode=game] .evaluation-gauge{height:15px}
+  #play[data-mode=game] .kana-bubble{background:#382833;border-color:#926c66;min-width:0}
+  #play[data-mode=game] .kana-bubble strong{color:var(--gold)}
+  #play[data-mode=game] .kana-avatar{width:clamp(60px,5.8vw,93px);background:#3b2937;border-color:#926c66}
+  #play[data-mode=game] aside .kana-hint{margin:0}
+  #play[data-mode=game] .square.move-flash{animation:match-move-flash 600ms ease-out}
+  @keyframes match-move-flash{
+    from{box-shadow:inset 0 0 0 3px #fff2b7,inset 0 0 28px 9px #ffe179}
+    to{box-shadow:inset 0 0 0 2px #72491685}
+  }
+}
+@media(prefers-reduced-motion:reduce){#play[data-mode=game] .square.move-flash{animation:none}}
+#studio-splash{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:0;margin:0;border:0;border-radius:0;background:#000;overflow:hidden;
+}
+#studio-splash::backdrop{background:#000}
+#studio-skip{display:grid;place-items:center;width:100%;height:100%;border:0;border-radius:0;padding:0;background:#000;touch-action:manipulation}
+#studio-skip:hover{background:#000}
+#studio-skip:focus-visible{outline-offset:-5px}
+#studio-skip img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#studio-splash[open] img{animation:studio-logo-reveal 3s ease-in-out both}
+@keyframes studio-logo-reveal{
+  0%,100%{opacity:0}
+  26%,65%{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  #studio-splash[open] img{animation:none}
+}
+
+</style>
+</head>
+<body>
+<dialog id="studio-splash" aria-label="かなごらスタイル">
+<button id="studio-skip" type="button" aria-label="かなごら将棋のタイトルへ進む">
+<img alt="KANAGOLA STYLE かなごらスタイル" src="data:image/webp;base64,__STUDIO_SPLASH__">
+</button>
+</dialog>
+<script>
+{
+  const splash = document.getElementById('studio-splash');
+  const skip = document.getElementById('studio-skip');
+  const finish = () => {if (splash.open) splash.close();};
+  skip.onclick = finish;
+  skip.querySelector('img').addEventListener('animationend',finish,{once:true});
+  splash.showModal();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timer = setTimeout(finish,reducedMotion ? 2400 : 3200);
+  splash.addEventListener('close',()=>clearTimeout(timer),{once:true});
+}
+</script>
+<main>
+<header><div><span class="brand">KANAGOLA STYLE</span><h1>かなごら将棋</h1></div>
+<div class="buttons"><button class="header-back" id="sound-toggle">効果音 オン</button><button class="header-back" id="back" hidden>タイトルへ</button></div></header>
+<section class="home" id="home" aria-labelledby="title-heading">
+<div class="title-backdrop" aria-hidden="true"></div>
+<h1 id="title-heading" class="title-heading">かなごら将棋</h1>
+<nav class="title-menu" aria-label="ゲームメニュー">
+<button class="title-tile" data-mode="game"><span class="title-piece" aria-hidden="true">飛</span><span class="title-text"><strong>CPU対局</strong><small id="game-menu-description">やねうら王と平手で一局</small></span><span class="title-arrow" aria-hidden="true">›</span></button>
+<button class="title-tile" data-mode="mate"><span class="title-piece" aria-hidden="true">金</span><span class="title-text"><strong>詰将棋</strong><small>１手詰・３手詰・５手詰　全1,500問</small></span><span class="title-arrow" aria-hidden="true">›</span></button>
+<button class="title-tile" data-mode="tactic"><span class="title-piece" aria-hidden="true">角</span><span class="title-text"><strong>次の一手</strong><small>駒得・攻め・受け　全300問</small></span><span class="title-arrow" aria-hidden="true">›</span></button>
+<button class="title-tile" data-mode="lesson"><span class="title-piece" aria-hidden="true">桂</span><span class="title-text"><strong>戦法を学ぶ</strong><small>ミニかなの解説　全<span id="lesson-total"></span>講座</small></span><span class="title-arrow" aria-hidden="true">›</span></button>
+</nav>
+</section>
+<section id="lesson-catalog" class="catalog" hidden>
+<div class="catalog-top"><h2>戦法を学ぶ</h2><div class="buttons"><button id="scene-open">名局から学ぶ</button><button class="accent" id="lesson-resume" hidden>続きから</button></div></div>
+<label class="lesson-search">戦法名で検索 <input id="lesson-query" type="search" placeholder="棒銀・中飛車・早石田など"></label>
+<div class="filters" id="lesson-filters" aria-label="戦法の分類"></div>
+<p class="puzzle-progress" id="lesson-results" role="status"></p>
+<div class="lesson-groups" id="lesson-list"></div>
+</section>
+<section id="scene-catalog" class="catalog" hidden>
+<div class="catalog-top"><h2>名局から学ぶ</h2><button id="scene-back">戦法一覧へ戻る</button></div>
+<p class="muted">江戸時代の名手の実戦から、４分類・全20場面。</p>
+<div id="scene-filters" class="filters" aria-label="場面の分類"></div>
+<div id="scene-list" class="lesson-list"></div>
+</section>
+<section id="catalog" class="catalog" hidden>
+<div class="catalog-top"><h2 id="catalog-title"></h2><div class="buttons"><button id="gallery-open" hidden>かなのご褒美</button><button class="accent" id="continue">続きから</button></div></div>
+<div class="puzzle-progress" id="progress"></div>
+<div class="filters" id="filters" aria-label="問題の分類"></div>
+<div class="catalog-controls">
+<label>表示 <select id="catalog-filter"><option value="all">すべて</option><option value="unsolved">未クリア</option><option value="hinted">ヒントを使った問題</option><option value="missed">間違えた問題</option><option value="unaided">ヒントなしで解き直す</option></select></label>
+<div class="pages" id="pages"><button id="page-prev" aria-label="前のページ">‹</button><label>ページ <select id="page-number"></select></label><button id="page-next" aria-label="次のページ">›</button></div>
+</div>
+<p class="puzzle-progress" id="review-filter-note" hidden></p>
+<div class="problem-list" id="problem-list"></div>
+<p id="catalog-empty" hidden>該当する問題はありません。</p>
+</section>
+<section class="catalog" id="gallery" hidden aria-labelledby="gallery-title">
+<div class="catalog-top"><h2 id="gallery-title">かなのご褒美ギャラリー</h2><button id="gallery-back">詰将棋へ戻る</button></div>
+<p id="gallery-progress" class="puzzle-progress"></p>
+<section class="gallery-section"><h3>詰将棋</h3><div class="gallery-grid" id="gallery-mate"></div></section>
+<section class="gallery-section"><h3>次の一手</h3><div class="gallery-grid" id="gallery-tactic"></div></section>
+<section class="gallery-section"><h3>クリア数のご褒美</h3><div class="gallery-grid" id="gallery-milestone"></div></section>
+</section>
+<section class="catalog" id="game-archive" hidden>
+<div class="catalog-top"><h2>対局の棋譜</h2><div class="buttons"><button id="archive-favorites" aria-pressed="false">お気に入りだけ</button><button id="archive-back">対局画面へ戻る</button></div></div>
+<p id="archive-status" class="muted" role="status"></p>
+<ul id="archive-list" class="archive-list"></ul>
+</section>
+<div id="play" hidden>
+<div class="play-head"><h2 id="mode-title"></h2><button id="all-problems" hidden>問題一覧</button></div>
+<div id="lesson-route-panel" class="lesson-route-panel" hidden>
+<label>手順 <select id="lesson-route"></select></label><button id="lesson-fork">分岐点へ</button>
+</div>
+<div class="practice-heading" id="practice-heading" hidden>
+<p id="practice-info"></p><button id="practice-back">講座の局面へ戻る</button>
+</div>
+<div class="layout">
+<div class="match-brief" id="match-brief"><div id="stage-status-desktop"></div></div>
+<section class="stage" id="match-stage" aria-label="将棋盤">
+<div class="hand" id="top-hand"></div>
+<div class="board-grid"><div class="files" id="files"></div><div id="board" class="board" aria-label="盤面"></div><div id="ranks" class="ranks"></div></div>
+<div class="hand" id="bottom-hand"></div>
+<div id="promotion" class="promotion" hidden role="dialog" aria-label="駒を成りますか？"><span>駒を成りますか？</span><button class="accent" id="promote">成る</button><button id="decline">成らない</button><button id="cancel-promotion">取消</button></div><div class="stage-actions lesson-controls" id="lesson-controls" hidden>
+<button id="lesson-start" aria-label="初形へ戻る">初形</button><button id="lesson-prev" aria-label="１手戻る">戻る</button><output id="lesson-counter"></output><button class="accent" id="lesson-next" aria-label="１手進む">次の手</button>
+</div><div class="inline-slot" id="kana-inline"><div class="kana-hint" id="kana-hint" hidden>
+<img class="kana-avatar" id="kana-avatar" data-pose="explain" alt="" src="data:image/png;base64,__KANA_IMAGE__">
+<div class="kana-bubble"><strong>ミニかな</strong><p id="kana-message" role="status"></p></div>
+</div></div><div class="inline-slot" id="status-inline"><p class="stage-status" id="status" role="status"></p></div>
+<div class="stage-actions practice-launch" id="practice-launch" hidden>
+<label for="practice-side">練習する側</label>
+<select id="practice-side"><option value="sente">先手</option><option value="gote">後手</option></select>
+<button id="practice-start" class="accent">この局面からCPUと練習</button>
+</div>
+<div class="stage-actions" id="game-actions"><button id="undo">待った</button><button id="game-options" aria-expanded="false" aria-controls="game-details">対局設定</button><button id="game-suspend" hidden>中断してタイトルへ</button><button id="game-review-open" hidden>振り返る</button><button id="archive-open">棋譜一覧</button></div>
+<div class="inline-slot" id="evaluation-inline"><section id="review-evaluation" class="review-evaluation" hidden aria-labelledby="evaluation-title">
+<div class="evaluation-heading"><strong id="evaluation-title">形勢ゲージ</strong><span id="evaluation-label" role="status"></span></div>
+<div class="evaluation-scale"><span>先手</span><div id="evaluation-gauge" class="evaluation-gauge" role="img" aria-label="形勢を読み取っています"><span></span></div><span>後手</span></div>
+<p>やねうら王の評価の目安</p>
+</section></div>
+<section id="review-quiz-panel" class="review-quiz-panel" hidden aria-labelledby="review-quiz-title">
+<div class="review-quiz-header"><strong id="review-quiz-title">自分の棋譜から次の一手</strong><button id="quiz-scan">問題を探す</button><button id="quiz-cancel" hidden>検討を中止</button></div>
+<p id="quiz-status" class="muted" role="status"></p>
+<div id="quiz-list" class="buttons"></div>
+<div id="quiz-study" hidden>
+<div id="quiz-options" class="buttons"></div>
+<div id="quiz-compare" class="buttons" hidden><button id="quiz-original">実際に指した手</button><button id="quiz-alternative">やねうら王の候補手</button></div>
+<div class="buttons"><button id="quiz-prev" hidden>１手戻る</button><output id="quiz-count" hidden></output><button id="quiz-next" hidden>１手進む</button><button id="quiz-close">棋譜に戻る</button></div>
+</div>
+</section>
+<div class="game-review-controls" id="game-review-controls" hidden>
+<div class="buttons"><button id="review-first">初形</button><button id="review-prev" aria-label="１手戻る">戻る</button><output id="review-count"></output><button id="review-next" aria-label="１手進む">次の手</button><button id="review-last">終局</button></div>
+<div class="buttons"><button class="accent" id="review-restart">ここから指し直す</button><button id="review-close">対局画面へ戻る</button></div>
+</div>
+<div class="stage-actions" id="mate-actions" hidden><button id="hint" aria-controls="kana-hint">ヒントを聞く</button><button id="retry">やり直す</button><button id="show-mate">解答を見る</button><button id="next-mate" hidden>次の問題</button></div>
+</section>
+<aside id="play-sidebar">
+<div class="desktop-slot" id="kana-desktop"></div>
+<section class="card" id="lesson-details" hidden>
+<div class="lesson-heading"><span id="lesson-category"></span><p id="lesson-description">代表的な駒組みの一例です。</p></div>
+<div id="lesson-notes" class="lesson-notes" hidden>
+<h3>指す前の確認</h3><p id="lesson-prompt"></p>
+<h3 id="lesson-summary-title" hidden>実戦で見るところ</h3><p id="lesson-summary" hidden></p>
+</div>
+<div id="related-section" class="related-lessons" hidden><h3>関連する戦法</h3><div id="related-lessons" class="related-list"></div></div><details id="lesson-record"><summary>手順一覧</summary><div class="study-moves" id="study-moves"></div></details>
+<div class="lesson-sources muted" id="lesson-sources"></div>
+</section>
+<section class="card" id="game-review-record" hidden>
+<h3>振り返る手を選ぶ</h3><p class="muted" id="review-result"></p>
+<label for="review-jump" class="muted">棋譜</label>
+<select id="review-jump" class="review-jump"></select>
+</section>
+<section class="card settings" id="game-settings">
+<span class="muted" id="engine-status"></span><button id="reconnect" hidden>再接続</button>
+<div class="settings" id="game-details" hidden>
+<label class="field">先手・後手 <select id="side"><option value="sente">あなたが先手</option><option value="gote">あなたが後手</option></select></label>
+<label class="field">CPUの強さ <select id="level"><option value="intro">入門</option><option value="beginner">浅い</option><option value="casual" selected>標準</option><option value="firm">深い</option></select></label>
+<p class="muted" id="level-note" hidden>入門では、ときどき緩い手を指します。</p>
+<div class="buttons"><button class="accent" id="new">新しい対局</button><button id="resign">投了</button><button id="declare">入玉宣言</button></div>
+</div>
+</section>
+<section class="card settings" id="mate-settings" hidden>
+<div id="mate-replay" hidden>
+<label class="field">玉方の応手 <select id="mate-branch"></select></label>
+<div class="replay"><button id="mate-prev">１手戻る</button><button id="mate-next">１手進める</button></div>
+<p class="mate-text" id="mate-text"></p>
+</div>
+</section>
+<section class="card settings" id="tactic-settings" hidden>
+<button id="tactic-hint" aria-controls="kana-hint">ヒントを聞く</button>
+<div class="choices" id="choices"></div>
+<div class="replay"><button id="previous">１手戻る</button><button id="next">１手進める</button><button id="suggested" hidden>推奨手を見る</button><button id="tactic-retry" hidden>やり直す</button><button id="next-tactic" hidden>次の問題</button></div>
+</section>
+<details class="card" id="record"><summary id="record-title">指し手</summary><ol class="moves" id="moves"></ol></details>
+</aside>
+</div>
+</div>
+<footer><details><summary>エンジン・ライセンス</summary><p>やねうら王 WASM 駒得評価版（GPL-3.0）、shogiops 0.21.0（GPL-3.0-or-later）。対応ソースとビルド手順は配布パッケージに収録しています。</p><p><a href="https://github.com/yaneurao/YaneuraOu/tree/1308ab3803e0011979473296741e56a6981c46ba">やねうら王</a> ・ <a href="https://github.com/phase-shift-lab/bogyoku-ai-arena/tree/d5eca3add7c59830ace8053ff82756b5ed6433a5">WASMビルド元</a> ・ <a href="https://github.com/WandererXII/shogiops">shogiops</a></p></details></footer>
+</main>
+
+
+
+<dialog id="reward-dialog" aria-labelledby="reward-title">
+<div class="reward-heading"><div><span id="reward-state"></span><h2 id="reward-title"></h2></div><form method="dialog"><button aria-label="画像を閉じる">閉じる</button></form></div>
+<img id="reward-image" alt="">
+<div class="buttons"><a class="reward-download" id="reward-download">画像を保存</a></div>
+</dialog>
+<script type="application/json" id="kana-poses">__KANA_POSES__</script>
+<script type="application/json" id="reward-images">__REWARD_IMAGES__</script>
+<script id="worker-code" type="text/plain">__WORKER_CODE__</script>
+<script type="module">__APP_CODE__</script>
+</body>
+</html>
